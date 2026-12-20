@@ -158,7 +158,7 @@ var med   = function(n){ return DIR + n + "-m.webp"; };
 var thumb = function(n){ return DIR + n + "-thumb.webp"; };
 var $ = function(s){ return document.querySelector(s); };
 var bookEl = $("#book");
-var ASPECT = 1, pf = null, imgs = {}, pages = [];
+var ASPECT = 0.8000, pf = null, imgs = {}, pages = [];
 document.title = TITLE;
 (function(){   // name in heavier weight, anything after " | " muted
   var parts = TITLE.split(" | "), t = $("#title");
