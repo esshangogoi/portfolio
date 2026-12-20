@@ -116,7 +116,7 @@
 </style>
 </head>
 <body class="flip">
-<div id="loader" role="status" aria-label="Loading"><div class="l-title">Selected Works</div><div class="l-bar"><i></i></div></div>
+<div id="loader" role="status" aria-label="Loading"><div class="l-title">selected works</div><div class="l-bar"><i></i></div></div>
 <script>setTimeout(function(){var l=document.getElementById("loader");if(l)l.className+=" done";document.body.className+=" ready"},12000)</script>
 <header>
   <div id="title">esshan bir gogoi</div>
@@ -146,7 +146,7 @@
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <script>
 // ---- Settings ----
-var TITLE = "esshan";   // shown in the top bar
+var TITLE = "esshan bir gogoi";   // shown in the top bar
 var TOTAL = 42;            // number of pages (1.webp ... N.webp)
 var DIR = "pages/";        // folder holding the images; use "" if they sit beside index.html
 // The aspect ratio is read automatically from 1-m.webp (A4, A3, 16:9, square, anything).
@@ -158,7 +158,7 @@ var med   = function(n){ return DIR + n + "-m.webp"; };
 var thumb = function(n){ return DIR + n + "-thumb.webp"; };
 var $ = function(s){ return document.querySelector(s); };
 var bookEl = $("#book");
-var ASPECT = 0.8000, pf = null, imgs = {}, pages = [];
+var ASPECT = 1, pf = null, imgs = {}, pages = [];
 document.title = TITLE;
 (function(){   // name in heavier weight, anything after " | " muted
   var parts = TITLE.split(" | "), t = $("#title");
@@ -227,6 +227,9 @@ function start(){
   });
   pf.on("init", refresh); pf.on("flip", refresh); pf.on("changeOrientation", refresh);
   pf.loadFromHTML(pages);
+  // paperback: showCover makes the first and last pages hard, so set them back to soft
+  var all = pf.getPageCollection().getPages();
+  all[0].setDensity("soft"); all[all.length - 1].setDensity("soft");
   loadAround(1); buildStrip(); buildScroll(); runLoader();
   setMode(new URLSearchParams(location.search).get("view") === "scroll" ? "scroll" : "flip");
   setTimeout(refresh, 60);
