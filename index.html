@@ -146,7 +146,7 @@
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <script>
 // ---- Settings ----
-var TITLE = "esshan bir gogoi";   // shown in the top bar
+var TITLE = "esshan";   // shown in the top bar
 var TOTAL = 42;            // number of pages (1.webp ... N.webp)
 var DIR = "pages/";        // folder holding the images; use "" if they sit beside index.html
 // The aspect ratio is read automatically from 1-m.webp (A4, A3, 16:9, square, anything).
@@ -222,7 +222,7 @@ function start(){
     showPageCorners: true,          // hover fold on the corners
     useMouseEvents: true, mobileScrollSupport: false, swipeDistance: 20,
     disableFlipByClick: true,       // flip by corner click / drag / arrows only (double-click opens zoom)
-    drawShadow: false, maxShadowOpacity: 0,
+    drawShadow: true, maxShadowOpacity: 0.3,   // mild shadow on the fold (hover corner peel and page turns); raise toward 1 for stronger
     flippingTime: 900, startPage: 0
   });
   pf.on("init", refresh); pf.on("flip", refresh); pf.on("changeOrientation", refresh);
