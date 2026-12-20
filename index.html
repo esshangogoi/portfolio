@@ -79,7 +79,7 @@
   #hint{display:none}
   @media (hover:hover) and (pointer:fine){
     #stage{bottom:28px}
-    .arrow{bottom:28px}
+    .arrow{bottom:96px}   /* keep the side arrows clear of the thumbnail strip so its ends can auto-scroll */
     .arrow,.arrow:disabled{opacity:0;transition:opacity .25s ease}
     .arrow:hover:not(:disabled),.arrow:focus-visible{opacity:1}
     #strip{transform:translateY(100%);transition:transform .35s ease}
@@ -312,7 +312,21 @@ function apply(anim){
   inn.classList.toggle("anim", !!anim);
   inn.style.transform = "translate(" + z.x + "px," + z.y + "px) scale(" + z.s + ")";
 }
-function zoomTo(s, cx, cy, anim){
+var wz = {t: 1, x: 0, y: 0, raf: 0, last: 0};   // eased wheel zoom: target scale, anchor point, frame id, last frame time
+function stopWheel(){ if (wz.raf) { cancelAnimationFrame(wz.raf); wz.raf = 0; } }
+// time-based easing in log space: same feel at 60/120/144 Hz, and zooming in/out feels equally fast
+function wheelStep(now){
+  var dt = Math.min(50, Math.max(1, now - (wz.last || now - 16)));
+  wz.last = now;
+  var k = 1 - Math.exp(-dt / 85);                      // 85 ms time constant: lower = snappier, higher = silkier
+  if (Math.abs(Math.log(wz.t / z.s)) < 0.0005) {
+    zoomTo(wz.t, wz.x, wz.y, false, true); wz.raf = 0; wz.last = 0; return;
+  }
+  zoomTo(z.s * Math.pow(wz.t / z.s, k), wz.x, wz.y, false, true);
+  wz.raf = requestAnimationFrame(wheelStep);
+}
+function zoomTo(s, cx, cy, anim, keep){
+  if (!keep) stopWheel();
   s = Math.min(maxScale(), Math.max(1, s));
   var k = s / z.s;
   z.x = cx - (cx - z.x) * k; z.y = cy - (cy - z.y) * k; z.s = s;
@@ -366,7 +380,7 @@ lb.addEventListener("pointerdown", function(e){
   if (e.target.closest("#lbtools")) return;
   lb.setPointerCapture(e.pointerId);
   ptrs[e.pointerId] = {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now()};
-  inn.classList.remove("anim"); lb.classList.add("drag");
+  stopWheel(); inn.classList.remove("anim"); lb.classList.add("drag");
   startGesture();
 });
 lb.addEventListener("pointermove", function(e){
@@ -396,8 +410,12 @@ lb.addEventListener("pointerup", endPointer);
 lb.addEventListener("pointercancel", endPointer);
 lb.addEventListener("wheel", function(e){
   e.preventDefault();
-  var d = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
-  zoomTo(z.s * Math.exp(-d * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY);
+  var d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+  d = Math.max(-120, Math.min(120, d));                // a single wheel notch can't jump the zoom too far
+  if (!wz.raf) { wz.t = z.s; wz.last = 0; }
+  wz.t = Math.min(maxScale(), Math.max(1, wz.t * Math.exp(-d * (e.ctrlKey ? 0.01 : 0.0016))));
+  wz.x = e.clientX; wz.y = e.clientY;
+  if (!wz.raf) wz.raf = requestAnimationFrame(wheelStep);
 }, {passive: false});
 
 $("#zin").onclick  = function(){ var c = centre(); zoomTo(z.s * 1.5, c[0], c[1], true); };
@@ -415,12 +433,33 @@ pg.addEventListener("blur", function(){ if (pf) updateUI(); });
 
 if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
   var stripEl = $("#strip");
+  // edge auto-scroll: hovering near the left/right end of the open strip scrolls it, faster closer to the edge
+  var edge = {v: 0, raf: 0, last: 0};
+  function edgeStep(now){
+    var dt = Math.min(50, now - (edge.last || now - 16)); edge.last = now;
+    if (!edge.v) { edge.raf = 0; edge.last = 0; return; }
+    stripEl.scrollLeft += edge.v * dt / 16;
+    edge.raf = requestAnimationFrame(edgeStep);
+  }
+  function setEdge(v){
+    edge.v = v;
+    if (v && !edge.raf) edge.raf = requestAnimationFrame(edgeStep);
+  }
   window.addEventListener("pointermove", function(e){
-    if (!document.body.classList.contains("flip")) return;
-    var zone = stripEl.classList.contains("show") ? 100 : 30;   // narrow trigger below the book, wider to stay open
-    stripEl.classList.toggle("show", e.clientY > window.innerHeight - zone);
+    if (!document.body.classList.contains("flip")) { setEdge(0); return; }
+    var open = stripEl.classList.contains("show");
+    var zone = open ? 100 : 30;   // narrow trigger below the book, wider to stay open
+    var show = e.clientY > window.innerHeight - zone;
+    stripEl.classList.toggle("show", show);
+    var v = 0;
+    if (show && open) {
+      var w = window.innerWidth, ez = Math.min(200, w * 0.18);
+      if (e.clientX < ez) v = -Math.pow((ez - e.clientX) / ez, 2) * 22;
+      else if (e.clientX > w - ez) v = Math.pow((e.clientX - (w - ez)) / ez, 2) * 22;
+    }
+    setEdge(v);
   }, {passive: true});
-  document.documentElement.addEventListener("mouseleave", function(){ stripEl.classList.remove("show"); });
+  document.documentElement.addEventListener("mouseleave", function(){ stripEl.classList.remove("show"); setEdge(0); });
 }
 $("#m-flip").onclick = function(){ setMode("flip"); };
 $("#m-scroll").onclick = function(){ setMode("scroll"); };
